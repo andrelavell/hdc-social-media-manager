@@ -113,4 +113,6 @@ def post_once(force: bool = False) -> Optional[Dict]:
 
 
 if __name__ == "__main__":
-    post_once(force=False)
+    # Allow local override via environment variable
+    force_env = os.getenv("FORCE_POST", "").lower() in ("1", "true", "yes", "y", "on")
+    post_once(force=force_env)
