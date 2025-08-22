@@ -1,0 +1,12 @@
+.env
+.env.*
+__pycache__/
+*.pyc
+.venv/
+venv/
+.data/
+data/
+*.db
+.DS_Store
+logs/
+openai_cache/
