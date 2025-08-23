@@ -42,6 +42,10 @@ function getCreds() {
 }
 
 export async function postText(message) {
+  // Refuse to post empty text under any circumstances
+  if (!message || String(message).trim().length === 0) {
+    throw new Error('Refusing to post empty message to Facebook')
+  }
   const { token, pageId } = getCreds()
 
   await preflight(token, pageId)

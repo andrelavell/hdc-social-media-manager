@@ -37,8 +37,7 @@ export async function generatePostText({
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: user }
-    ],
-    max_tokens: 380
+    ]
   })
   const choice = res.choices?.[0]
   const content = choice?.message?.content
@@ -92,8 +91,7 @@ export async function generatePostAndImagePrompt({
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: user }
-    ],
-    max_tokens: 450
+    ]
   })
   const choice = res.choices?.[0]
   const content = choice?.message?.content
