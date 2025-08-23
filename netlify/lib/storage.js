@@ -16,7 +16,7 @@ export function corsHeaders() {
 }
 
 export async function getSettings() {
-  const store = getStore({ name: 'hdc-data', consistency: 'strong' })
+  const store = getStore('hdc-data', { consistency: 'strong' })
   const txt = await store.get(SETTINGS_KEY, { type: 'text' })
   if (txt) return JSON.parse(txt)
   const defaults = {
@@ -40,7 +40,7 @@ export async function getSettings() {
 }
 
 export async function saveSettings(next) {
-  const store = getStore({ name: 'hdc-data', consistency: 'strong' })
+  const store = getStore('hdc-data', { consistency: 'strong' })
   await store.set(SETTINGS_KEY, JSON.stringify(next, null, 2))
   return next
 }
@@ -48,12 +48,12 @@ export async function saveSettings(next) {
 export async function appendLog(entry) {
   const ts = new Date().toISOString()
   const key = `${LOGS_PREFIX}/${ts}.json`
-  const store = getStore({ name: 'hdc-data', consistency: 'strong' })
+  const store = getStore('hdc-data', { consistency: 'strong' })
   await store.set(key, JSON.stringify({ ts, ...entry }, null, 2))
 }
 
 export async function listLogs(limit = 50) {
-  const store = getStore({ name: 'hdc-data', consistency: 'strong' })
+  const store = getStore('hdc-data', { consistency: 'strong' })
   const items = await list({
     name: 'hdc-data',
     prefix: `${LOGS_PREFIX}/`,
