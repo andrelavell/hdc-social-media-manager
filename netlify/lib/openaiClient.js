@@ -1,0 +1,63 @@
+import OpenAI from 'openai'
+
+let client
+export function getOpenAI() {
+  if (!client) {
+    const apiKey = process.env.OPENAI_API_KEY
+    if (!apiKey) throw new Error('OPENAI_API_KEY not set')
+    client = new OpenAI({ apiKey })
+  }
+  return client
+}
+
+export async function generatePostText({
+  model = process.env.OPENAI_MODEL || 'gpt-5',
+  topicHint = '',
+  brand = { name: 'HearDirectClub', site: 'heardirectclub.com' },
+  cta = null,
+  basePrompt = ''
+}) {
+  const system = [
+    `You are a witty, empathetic social media copywriter for ${brand.name}, a fun but professional hearing aid company selling affordable premium hearing aids.`,
+    'Audience: adults 40-75 and caregivers. Tone: warm, helpful, credible, lightly humorous. Avoid fearmongering.',
+    'Style: Though your style is down to earth, you provide inredible value with your posts. Include statistics when needed. Punchy hook + scannable tips + short paragraphs + emojis used sparingly. Encourage shares and discussion.',
+    'Comply with Facebook policies. No sensitive claims about diseases. Do not impersonate medical advice.',
+    basePrompt || ''
+  ].filter(Boolean).join('\n')
+
+  const user = [
+    'Write one Facebook post that is educational, valuable and highly shareable about better hearing or hearing loss. Include practical, immediately useful tips.',
+    topicHint ? `Topic hint: ${topicHint}` : '',
+    cta ? `Soft CTA at the end linking to ${cta}. The cta must blend seamlessly with the angle/hook of the post. Do NOT make the whole post an ad.` : 'Do not include a link or CTA this time.'
+  ].filter(Boolean).join('\n')
+
+  const openai = getOpenAI()
+  const res = await openai.chat.completions.create({
+    model,
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: user }
+    ],
+    temperature: 0.9,
+    max_tokens: 380
+  })
+  return res.choices?.[0]?.message?.content?.trim() || ''
+}
+
+export async function generatePostImage({
+  prompt,
+  size = '1024x1024',
+  model = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1'
+}) {
+  const openai = getOpenAI()
+  const res = await openai.images.generate({
+    model,
+    prompt,
+    size,
+    quality: 'high'
+  })
+  const b64 = res.data?.[0]?.b64_json
+  if (!b64) throw new Error('No image data returned')
+  const buffer = Buffer.from(b64, 'base64')
+  return buffer
+}

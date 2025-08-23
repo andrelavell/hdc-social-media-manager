@@ -1,0 +1,214 @@
+import React, { useEffect, useMemo, useState } from 'react'
+
+const FN_BASE = '/.netlify/functions'
+
+function useAdminToken() {
+  const [token, setToken] = useState(localStorage.getItem('adminToken') || '')
+  useEffect(() => {
+    if (token) localStorage.setItem('adminToken', token)
+  }, [token])
+  return [token, setToken]
+}
+
+async function api(path, { method = 'GET', token, body } = {}) {
+  const res = await fetch(`${FN_BASE}${path}`, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      ...(token ? { authorization: `Bearer ${token}` } : {})
+    },
+    body: body ? JSON.stringify(body) : undefined
+  })
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(text || res.statusText)
+  }
+  return res.json()
+}
+
+function Section({ title, children, actions }) {
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2>{title}</h2>
+        <div className="actions">{actions}</div>
+      </div>
+      <div className="card-body">{children}</div>
+    </section>
+  )
+}
+
+export default function App() {
+  const [token, setToken] = useAdminToken()
+  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [forcing, setForcing] = useState(false)
+  const [settings, setSettings] = useState(null)
+  const [logs, setLogs] = useState([])
+  const [msg, setMsg] = useState('')
+
+  const authed = !!token
+
+  async function loadAll() {
+    if (!authed) return
+    setLoading(true)
+    try {
+      const [s, l] = await Promise.all([
+        api('/admin-settings', { token }),
+        api('/admin-logs?limit=50', { token })
+      ])
+      setSettings(s.settings)
+      setLogs(l.logs)
+    } catch (e) {
+      setMsg(`Load failed: ${e.message}`)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadAll()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authed])
+
+  async function save() {
+    setSaving(true)
+    try {
+      const res = await api('/admin-settings', { method: 'PUT', token, body: settings })
+      setSettings(res.settings)
+      setMsg('Settings saved')
+    } catch (e) {
+      setMsg(`Save failed: ${e.message}`)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function forcePost() {
+    setForcing(true)
+    try {
+      const res = await api('/admin-force-post', { method: 'POST', token })
+      setMsg(res.result?.posted ? 'Posted successfully' : `Post attempt: ${res.result?.error || 'unknown'}`)
+      await loadAll()
+    } catch (e) {
+      setMsg(`Force post failed: ${e.message}`)
+    } finally {
+      setForcing(false)
+    }
+  }
+
+  return (
+    <div className="wrap">
+      <header className="topbar">
+        <div className="brand">
+          <img src="/favicon.svg" alt="logo" />
+          <div>
+            <h1>HearDirectClub Social Manager</h1>
+            <p>Daily Facebook posts with optional AI images</p>
+          </div>
+        </div>
+        <div className="token">
+          <input
+            placeholder="Admin token"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            type="password"
+          />
+          <button onClick={loadAll} disabled={!authed || loading}>Connect</button>
+        </div>
+      </header>
+
+      {msg && (
+        <div className="notice" onClick={() => setMsg('')}>
+          {msg}
+        </div>
+      )}
+
+      <main className="grid">
+        <Section title="Settings" actions={<button onClick={save} disabled={!authed || saving}>{saving ? 'Saving…' : 'Save'}</button>}>
+          {!settings ? (
+            <div className="muted">{loading ? 'Loading…' : 'Enter your admin token to load settings.'}</div>
+          ) : (
+            <form className="form" onSubmit={(e) => { e.preventDefault(); save() }}>
+              <label>
+                <span>Posting enabled</span>
+                <input type="checkbox" checked={!!settings.enabled} onChange={(e) => setSettings({ ...settings, enabled: e.target.checked })} />
+              </label>
+
+              <label>
+                <span>Image probability</span>
+                <input type="number" min="0" max="1" step="0.05" value={settings.imageProbability}
+                  onChange={(e) => setSettings({ ...settings, imageProbability: parseFloat(e.target.value) })} />
+              </label>
+
+              <label>
+                <span>CTA probability</span>
+                <input type="number" min="0" max="1" step="0.05" value={settings.ctaProbability}
+                  onChange={(e) => setSettings({ ...settings, ctaProbability: parseFloat(e.target.value) })} />
+              </label>
+
+              <label>
+                <span>CTA URL</span>
+                <input type="url" value={settings.ctaUrl}
+                  onChange={(e) => setSettings({ ...settings, ctaUrl: e.target.value })} />
+              </label>
+
+              <label>
+                <span>Topics (one per line)</span>
+                <textarea rows={6} value={(settings.topics || []).join('\n')} onChange={(e) => setSettings({ ...settings, topics: e.target.value.split('\n').map(s => s.trim()).filter(Boolean) })} />
+              </label>
+
+              <label>
+                <span>Additional prompt (optional)</span>
+                <textarea rows={4} placeholder="Style tweaks or constraints for the writer"
+                  value={settings.basePrompt || ''}
+                  onChange={(e) => setSettings({ ...settings, basePrompt: e.target.value })} />
+              </label>
+
+              <label>
+                <span>Brand name</span>
+                <input value={settings.brand?.name || ''}
+                  onChange={(e) => setSettings({ ...settings, brand: { ...(settings.brand || {}), name: e.target.value } })} />
+              </label>
+              <label>
+                <span>Brand site</span>
+                <input value={settings.brand?.site || ''}
+                  onChange={(e) => setSettings({ ...settings, brand: { ...(settings.brand || {}), site: e.target.value } })} />
+              </label>
+
+              <div className="row">
+                <div className="muted">Last posted: {settings.lastPostedAt ? new Date(settings.lastPostedAt).toLocaleString() : '—'}</div>
+                <div className="spacer" />
+                <button type="button" onClick={forcePost} disabled={!authed || forcing}>{forcing ? 'Posting…' : 'Force Post'}</button>
+              </div>
+            </form>
+          )}
+        </Section>
+
+        <Section title="Recent Activity">
+          {!logs?.length ? (
+            <div className="muted">No logs yet.</div>
+          ) : (
+            <ul className="loglist">
+              {logs.map((l, i) => (
+                <li key={i} className={`log ${l.level}`}>
+                  <div className="row">
+                    <strong>{l.event}</strong>
+                    <span className="time">{new Date(l.ts).toLocaleString()}</span>
+                  </div>
+                  {l.topic && <div className="muted">Topic: {l.topic} {l.useImage ? '• Image' : ''} {l.useCTA ? '• CTA' : ''}</div>}
+                  {l.error && <pre className="error">{l.error}</pre>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      </main>
+
+      <footer className="foot">
+        <span>© {new Date().getFullYear()} HearDirectClub</span>
+        <a href="https://heardirectclub.com" target="_blank" rel="noreferrer">Website</a>
+      </footer>
+    </div>
+  )
+}
