@@ -38,9 +38,16 @@ export async function generatePostText({
       { role: 'system', content: system },
       { role: 'user', content: user }
     ],
-    max_completion_tokens: 380
+    max_tokens: 380
   })
-  return res.choices?.[0]?.message?.content?.trim() || ''
+  const choice = res.choices?.[0]
+  const content = choice?.message?.content
+  const finish = choice?.finish_reason
+  const trimmed = (content || '').trim()
+  if (!trimmed) {
+    throw new Error(`OpenAI returned empty post text (finish_reason=${finish || 'unknown'})`)
+  }
+  return trimmed
 }
 
 function parseJsonFromText(txt) {
@@ -86,14 +93,25 @@ export async function generatePostAndImagePrompt({
       { role: 'system', content: system },
       { role: 'user', content: user }
     ],
-    max_completion_tokens: 450
+    max_tokens: 450
   })
-  const content = res.choices?.[0]?.message?.content?.trim() || ''
-  const data = parseJsonFromText(content)
-  if (!data || typeof data.post !== 'string') {
-    return { post: content, imagePrompt: '' }
+  const choice = res.choices?.[0]
+  const content = choice?.message?.content
+  const finish = choice?.finish_reason
+  const raw = (content || '').trim()
+  if (!raw) {
+    throw new Error(`OpenAI returned empty JSON content (finish_reason=${finish || 'unknown'})`)
   }
-  return { post: data.post.trim(), imagePrompt: (data.image_prompt || '').trim() }
+  const data = parseJsonFromText(raw)
+  if (!data || typeof data.post !== 'string') {
+    throw new Error('OpenAI did not return valid JSON with a "post" string field')
+  }
+  const post = (data.post || '').trim()
+  const imagePrompt = (data.image_prompt || '').trim()
+  if (!post) {
+    throw new Error('OpenAI returned an empty "post" field in JSON')
+  }
+  return { post, imagePrompt }
 }
 
 export async function generatePostImage({
