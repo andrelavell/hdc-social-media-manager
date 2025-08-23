@@ -33,12 +33,17 @@ export async function runPost({ force = false } = {}) {
   const topic = settings.topics?.length ? pickRandom(settings.topics) : null
 
   try {
-    const { post: text, imagePrompt } = await generatePostAndImagePrompt({
+    const gen = await generatePostAndImagePrompt({
       topicHint: topic || '',
       brand: settings.brand,
       cta: useCTA ? settings.ctaUrl : null,
       basePrompt: settings.basePrompt || ''
     })
+
+    // Ensure we never attempt to post an empty message
+    const text = (gen.post || '').trim()
+    const imagePrompt = gen.imagePrompt
+    if (!text) throw new Error('Empty post text generated from OpenAI')
 
     let fbResult
     if (useImage) {
