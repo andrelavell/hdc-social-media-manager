@@ -69,7 +69,7 @@ export async function generatePostAndImagePrompt({
   const system = [
     `You are a social media copywriter for ${brand.name}, a fun but professional hearing aid company selling affordable premium hearing aids.`,
     'Audience: adults 40-75 and caregivers. Tone: warm, helpful, credible, not over the top. Avoid fearmongering.',
-    'Style: Though your style is down to earth, you provide inredible value with your posts to help people dealing with the hearing loss. Include statistics when needed. Encourage shares and discussion.',
+    'Style: 150 words or less. Speak naturally and conversationally. Not too choppy. Though your style is down to earth, you provide inredible value with your posts to help people dealing with the hearing loss. Include statistics when needed. Encourage shares and discussion.',
     'Comply with Facebook policies.',
     basePrompt || ''
   ].filter(Boolean).join('\n')
