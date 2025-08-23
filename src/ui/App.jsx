@@ -23,7 +23,16 @@ async function api(path, { method = 'GET', token, body } = {}) {
     const text = await res.text()
     throw new Error(text || res.statusText)
   }
-  return res.json()
+  // Handle background/empty responses gracefully
+  if (res.status === 202 || res.status === 204) return {}
+  const text = await res.text()
+  if (!text) return {}
+  try {
+    return JSON.parse(text)
+  } catch {
+    // If server didn't return JSON, surface a generic object
+    return { raw: text }
+  }
 }
 
 function Section({ title, children, actions }) {

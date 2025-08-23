@@ -14,8 +14,8 @@ export async function handler(event, context) {
     const q = event.queryStringParameters || {}
     const noImage = ['1', 'true', 'yes'].includes(String(q.noImage || '').toLowerCase())
     await runPost({ force: true, noImage })
-    // Response body may be ignored by Netlify for background functions, but returning is fine.
-    return ok({ ok: true })
+    // Netlify background functions typically return 202 with empty body
+    return ok({ ok: true }, 202)
   } catch (e) {
     return err(`admin-force-post-background failed: ${e?.message || e}`, 500)
   }
