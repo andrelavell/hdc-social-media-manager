@@ -46,10 +46,12 @@ export default function App() {
   const [settings, setSettings] = useState(null)
   const [logs, setLogs] = useState([])
   const [msg, setMsg] = useState('')
+  const [sinceTs, setSinceTs] = useState(Date.now())
+  const [showAll, setShowAll] = useState(false)
 
   const authed = !!token
 
-  async function loadAll() {
+  async function loadAll({ resetView = false } = {}) {
     if (!authed) return
     setLoading(true)
     try {
@@ -59,6 +61,10 @@ export default function App() {
       ])
       setSettings(s.settings)
       setLogs(l.logs)
+      if (resetView) {
+        setSinceTs(Date.now())
+        setShowAll(false)
+      }
     } catch (e) {
       setMsg(`Load failed: ${e.message}`)
     } finally {
@@ -67,7 +73,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    loadAll()
+    loadAll({ resetView: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authed])
 
@@ -114,7 +120,7 @@ export default function App() {
             onChange={(e) => setToken(e.target.value)}
             type="password"
           />
-          <button onClick={loadAll} disabled={!authed || loading}>Connect</button>
+          <button onClick={() => loadAll({ resetView: true })} disabled={!authed || loading}>Connect</button>
         </div>
       </header>
 
@@ -185,12 +191,20 @@ export default function App() {
           )}
         </Section>
 
-        <Section title="Recent Activity">
+        <Section title="Recent Activity" actions={
+          <div className="row">
+            <button onClick={() => loadAll({ resetView: true })} disabled={!authed || loading}>Refresh</button>
+            <label className="toggle">
+              <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
+              <span>{showAll ? 'Showing all history' : 'Showing recent only'}</span>
+            </label>
+          </div>
+        }>
           {!logs?.length ? (
             <div className="muted">No logs yet.</div>
           ) : (
             <ul className="loglist">
-              {logs.map((l, i) => (
+              {(showAll ? logs : logs.filter(l => new Date(l.ts).getTime() >= sinceTs)).map((l, i) => (
                 <li key={i} className={`log ${l.level}`}>
                   <div className="row">
                     <strong>{l.event}</strong>

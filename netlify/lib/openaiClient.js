@@ -39,7 +39,7 @@ export async function generatePostText({
       { role: 'user', content: user }
     ],
     temperature: 0.9,
-    max_tokens: 380
+    max_completion_tokens: 380
   })
   return res.choices?.[0]?.message?.content?.trim() || ''
 }
@@ -88,7 +88,7 @@ export async function generatePostAndImagePrompt({
       { role: 'user', content: user }
     ],
     temperature: 0.9,
-    max_tokens: 450
+    max_completion_tokens: 450
   })
   const content = res.choices?.[0]?.message?.content?.trim() || ''
   const data = parseJsonFromText(content)
