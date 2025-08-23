@@ -41,7 +41,7 @@ function getCreds() {
   return { token, pageId }
 }
 
-export async function postText(message) {
+export async function postText(message, { draft = false } = {}) {
   // Refuse to post empty text under any circumstances
   if (!message || String(message).trim().length === 0) {
     throw new Error('Refusing to post empty message to Facebook')
@@ -53,6 +53,12 @@ export async function postText(message) {
   async function attempt(pid) {
     const url = `${GRAPH}/${pid}/feed`
     const params = new URLSearchParams({ message, access_token: token })
+    if (draft) {
+      // Create an unpublished (draft-like) post
+      params.set('published', 'false')
+      // Some endpoints support hinting it's intended as a draft
+      params.set('unpublished_content_type', 'DRAFT')
+    }
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -80,7 +86,7 @@ export async function postText(message) {
   }
 }
 
-export async function postPhoto(caption, imageBuffer) {
+export async function postPhoto(caption, imageBuffer, { draft = false } = {}) {
   const { token, pageId } = getCreds()
 
   await preflight(token, pageId)
@@ -91,6 +97,10 @@ export async function postPhoto(caption, imageBuffer) {
     const blob = new Blob([imageBuffer], { type: 'image/png' })
     fd.append('source', blob, 'post.png')
     if (caption) fd.append('caption', caption)
+    if (draft) {
+      // Unpublished photo; will not appear on the page timeline
+      fd.append('published', 'false')
+    }
 
     const res = await fetch(url, { method: 'POST', body: fd })
     const data = await res.json()

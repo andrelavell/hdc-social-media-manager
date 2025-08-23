@@ -10,7 +10,7 @@ function should(prob) {
   return Math.random() < prob
 }
 
-export async function runPost({ force = false, noImage = false } = {}) {
+export async function runPost({ force = false, noImage = false, draft = false } = {}) {
   const startedAt = new Date().toISOString()
   const settings = await getSettings()
   if (!settings.enabled && !force) {
@@ -51,17 +51,17 @@ export async function runPost({ force = false, noImage = false } = {}) {
         ? imagePrompt
         : 'A friendly modern flat illustration about better hearing tips. Show diverse adults smiling and interacting. Clean background, bright but tasteful colors. No text overlays. Social-media ready.'
       const buffer = await generatePostImage({ prompt })
-      fbResult = await postPhoto(text, buffer)
+      fbResult = await postPhoto(text, buffer, { draft })
     } else {
-      fbResult = await postText(text)
+      fbResult = await postText(text, { draft })
     }
 
     const finishedAt = new Date().toISOString()
     const next = { ...settings, lastPostedAt: finishedAt }
     await saveSettings(next)
-    await appendLog({ level: 'success', event: 'posted', useImage, useCTA, topic, fbResult, startedAt, finishedAt })
+    await appendLog({ level: 'success', event: 'posted', useImage, useCTA, draft, topic, fbResult, startedAt, finishedAt })
 
-    return { posted: true, useImage, useCTA, topic, fbResult }
+    return { posted: true, useImage, useCTA, draft, topic, fbResult }
   } catch (err) {
     await appendLog({ level: 'error', event: 'failed', error: String(err?.stack || err), startedAt })
     return { posted: false, error: String(err?.message || err) }
