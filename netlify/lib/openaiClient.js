@@ -38,7 +38,6 @@ export async function generatePostText({
       { role: 'system', content: system },
       { role: 'user', content: user }
     ],
-    temperature: 0.9,
     max_completion_tokens: 380
   })
   return res.choices?.[0]?.message?.content?.trim() || ''
@@ -87,7 +86,6 @@ export async function generatePostAndImagePrompt({
       { role: 'system', content: system },
       { role: 'user', content: user }
     ],
-    temperature: 0.9,
     max_completion_tokens: 450
   })
   const content = res.choices?.[0]?.message?.content?.trim() || ''
