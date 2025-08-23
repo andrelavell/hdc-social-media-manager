@@ -1,7 +1,7 @@
 import { getSettings, saveSettings, corsHeaders } from '../lib/storage.js'
 import { preflight, requireAuth, ok, err } from '../lib/admin.js'
 
-export default async function handler(event, context) {
+export async function handler(event, context) {
   const pf = preflight(event)
   if (pf) return pf
 
@@ -9,8 +9,13 @@ export default async function handler(event, context) {
   if (!auth.ok) return auth.res
 
   if (event.httpMethod === 'GET') {
-    const settings = await getSettings()
-    return ok({ ok: true, settings })
+    try {
+      const settings = await getSettings()
+      return ok({ ok: true, settings })
+    } catch (e) {
+      console.error('admin-settings GET error:', e)
+      return err(`admin-settings failed: ${e?.message || e}`, 500)
+    }
   }
 
   if (event.httpMethod === 'PUT' || event.httpMethod === 'POST') {

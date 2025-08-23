@@ -1,7 +1,7 @@
 import { runPost } from '../lib/postManager.js'
 import { corsHeaders } from '../lib/storage.js'
 
-export default async function handler(event, context) {
+export async function handler(event, context) {
   // This function will be triggered by Netlify Scheduled Functions hourly
   try {
     const result = await runPost({ force: false })
