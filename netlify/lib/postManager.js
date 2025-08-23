@@ -51,17 +51,17 @@ export async function runPost({ force = false, noImage = false, draft = false } 
         ? imagePrompt
         : 'A friendly modern flat illustration about better hearing tips. Show diverse adults smiling and interacting. Clean background, bright but tasteful colors. No text overlays. Social-media ready.'
       const buffer = await generatePostImage({ prompt })
-      fbResult = await postPhoto(text, buffer, { draft })
+      fbResult = await postPhoto(text, buffer, { published: !draft })
     } else {
-      fbResult = await postText(text, { draft })
+      fbResult = await postText(text, { published: !draft })
     }
 
     const finishedAt = new Date().toISOString()
     const next = { ...settings, lastPostedAt: finishedAt }
     await saveSettings(next)
-    await appendLog({ level: 'success', event: 'posted', useImage, useCTA, draft, topic, fbResult, startedAt, finishedAt })
+    await appendLog({ level: 'success', event: 'posted', useImage, useCTA, topic, draft, fbResult, startedAt, finishedAt })
 
-    return { posted: true, useImage, useCTA, draft, topic, fbResult }
+    return { posted: true, useImage, useCTA, topic, draft, fbResult }
   } catch (err) {
     await appendLog({ level: 'error', event: 'failed', error: String(err?.stack || err), startedAt })
     return { posted: false, error: String(err?.message || err) }

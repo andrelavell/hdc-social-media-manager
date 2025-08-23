@@ -57,6 +57,7 @@ export default function App() {
   const [msg, setMsg] = useState('')
   const [sinceTs, setSinceTs] = useState(Date.now())
   const [showAll, setShowAll] = useState(false)
+  const [forceDraft, setForceDraft] = useState(false)
 
   const authed = !!token
 
@@ -103,7 +104,8 @@ export default function App() {
     setForcing(true)
     try {
       // Use background endpoint so image generation won't time out
-      await api('/admin-force-post-background', { method: 'POST', token })
+      const qs = forceDraft ? '?draft=1' : ''
+      await api(`/admin-force-post-background${qs}`, { method: 'POST', token })
       setMsg('Posting started…')
       await loadAll()
       // Light polling to surface the result shortly after
@@ -199,6 +201,11 @@ export default function App() {
 
               <div className="row">
                 <div className="muted">Last posted: {settings.lastPostedAt ? new Date(settings.lastPostedAt).toLocaleString() : '—'}</div>
+                <div className="spacer" />
+                <label className="toggle">
+                  <input type="checkbox" checked={forceDraft} onChange={(e) => setForceDraft(e.target.checked)} />
+                  <span>Post as draft</span>
+                </label>
                 <div className="spacer" />
                 <button type="button" onClick={forcePost} disabled={!authed || forcing}>{forcing ? 'Posting…' : 'Force Post'}</button>
               </div>

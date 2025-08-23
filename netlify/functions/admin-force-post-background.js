@@ -13,7 +13,8 @@ export async function handler(event, context) {
   try {
     const q = event.queryStringParameters || {}
     const noImage = ['1', 'true', 'yes'].includes(String(q.noImage || '').toLowerCase())
-    await runPost({ force: true, noImage })
+    const draft = ['1', 'true', 'yes'].includes(String(q.draft || '').toLowerCase())
+    await runPost({ force: true, noImage, draft })
     // Netlify background functions typically return 202 with empty body
     return ok({ ok: true }, 202)
   } catch (e) {
