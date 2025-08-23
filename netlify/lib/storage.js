@@ -137,15 +137,7 @@ function defaultSettings() {
     ctaProbability: 0.35,
     brand: { name: 'HearDirectClub', site: 'https://heardirectclub.com' },
     ctaUrl: 'https://heardirectclub.com/products/nova',
-    topics: [
-      'Hearing tips for crowded restaurants',
-      'How to handle feedback/whistling',
-      'Myths about hearing aids (debunked)',
-      'Signs it’s time for a hearing check',
-      'How to talk to family about hearing loss',
-      'A quick tip for phone calls with hearing aids',
-      'TV hearing hacks without blasting volume'
-    ],
+    topics: [],
     basePrompt: '',
     lastPostedAt: null
   }

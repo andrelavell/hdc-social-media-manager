@@ -1,4 +1,4 @@
-import { generatePostText, generatePostImage, generateImagePrompt } from './openaiClient.js'
+import { generatePostAndImagePrompt, generatePostImage } from './openaiClient.js'
 import { postText, postPhoto } from './facebook.js'
 import { getSettings, saveSettings, appendLog } from './storage.js'
 
@@ -33,7 +33,7 @@ export async function runPost({ force = false } = {}) {
   const topic = settings.topics?.length ? pickRandom(settings.topics) : null
 
   try {
-    const text = await generatePostText({
+    const { post: text, imagePrompt } = await generatePostAndImagePrompt({
       topicHint: topic || '',
       brand: settings.brand,
       cta: useCTA ? settings.ctaUrl : null,
@@ -42,8 +42,10 @@ export async function runPost({ force = false } = {}) {
 
     let fbResult
     if (useImage) {
-      const imgPrompt = await generateImagePrompt({ postText: text, brand: settings.brand })
-      const buffer = await generatePostImage({ prompt: imgPrompt })
+      const prompt = imagePrompt && imagePrompt.length > 0
+        ? imagePrompt
+        : 'A friendly modern flat illustration about better hearing tips. Show diverse adults smiling and interacting. Clean background, bright but tasteful colors. No text overlays. Social-media ready.'
+      const buffer = await generatePostImage({ prompt })
       fbResult = await postPhoto(text, buffer)
     } else {
       fbResult = await postText(text)

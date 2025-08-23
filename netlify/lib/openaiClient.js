@@ -44,24 +44,41 @@ export async function generatePostText({
   return res.choices?.[0]?.message?.content?.trim() || ''
 }
 
-// Create an image prompt derived from the final post text
-export async function generateImagePrompt({
-  postText,
+function parseJsonFromText(txt) {
+  if (!txt) return null
+  try { return JSON.parse(txt) } catch (_) {}
+  const m = txt.match(/\{[\s\S]*\}/)
+  if (m) {
+    try { return JSON.parse(m[0]) } catch (_) {}
+  }
+  return null
+}
+
+export async function generatePostAndImagePrompt({
+  model = process.env.OPENAI_MODEL || 'gpt-5',
+  topicHint = '',
   brand = { name: 'HearDirectClub', site: 'heardirectclub.com' },
-  model = process.env.OPENAI_MODEL || 'gpt-5'
+  cta = null,
+  basePrompt = ''
 }) {
   const system = [
-    'You generate concise, descriptive prompts for a text-to-image model (gpt-image-1).',
-    'Output only the prompt text, no explanations. 1-3 short sentences max.',
-    'Style should be friendly, modern, and brand-safe for Facebook. Avoid any text or logos in the image.',
-    'Prefer clean backgrounds, photo-realistic (nothing that looks "created with AI"), good, natural lighting, inclusive and diverse representation, and compositions that read well on mobile.'
-  ].join('\n')
+    `You are a witty, empathetic social media copywriter for ${brand.name}, a fun but professional hearing aid company selling affordable premium hearing aids.`,
+    'Audience: adults 40-75 and caregivers. Tone: warm, helpful, credible, lightly humorous. Avoid fearmongering.',
+    'Style: Though your style is down to earth, you provide inredible value with your posts. Include statistics when needed. Punchy hook + scannable tips + short paragraphs + emojis used sparingly. Encourage shares and discussion.',
+    'Comply with Facebook policies. No sensitive claims about diseases. Do not impersonate medical advice.',
+    basePrompt || ''
+  ].filter(Boolean).join('\n')
 
   const user = [
-    'Given the following Facebook post text, create an ideal image prompt that visually supports it.',
-    'Do NOT include text overlays in the image. No watermarks. No brand logos. Make it non-medical and uplifting.',
-    `Post text:\n${postText}`
-  ].join('\n\n')
+    'Write one Facebook post that is educational, valuable and highly shareable about better hearing or hearing loss. Include practical, immediately useful tips.',
+    topicHint ? `Topic hint: ${topicHint}` : '',
+    cta ? `Soft CTA at the end linking to ${cta}. The cta must blend seamlessly with the angle/hook of the post. Do NOT make the whole post an ad.` : 'Do not include a link or CTA this time.',
+    '',
+    'Then, create a concise image generation prompt for gpt-image-1 that complements this exact post. Requirements: 1:1 aspect, brand-safe, no text overlays, no logos, clear focal subject, high contrast, clean background, visually engaging. Do not reference text in the image. Output should be a single prompt sentence or two.',
+    '',
+    'Return ONLY valid JSON with the following shape (no extra commentary):',
+    '{"post": "...", "image_prompt": "..."}'
+  ].filter(Boolean).join('\n')
 
   const openai = getOpenAI()
   const res = await openai.chat.completions.create({
@@ -70,15 +87,15 @@ export async function generateImagePrompt({
       { role: 'system', content: system },
       { role: 'user', content: user }
     ],
-    temperature: 0.8,
-    max_tokens: 150
+    temperature: 0.9,
+    max_tokens: 450
   })
-  const prompt = res.choices?.[0]?.message?.content?.trim() || ''
-  // As a safeguard, ensure we hint at no text overlays if the model omitted it
-  if (!/no text|without text/i.test(prompt)) {
-    return `${prompt}. No text overlays or logos. Clean background.`
+  const content = res.choices?.[0]?.message?.content?.trim() || ''
+  const data = parseJsonFromText(content)
+  if (!data || typeof data.post !== 'string') {
+    return { post: content, imagePrompt: '' }
   }
-  return prompt
+  return { post: data.post.trim(), imagePrompt: (data.image_prompt || '').trim() }
 }
 
 export async function generatePostImage({
