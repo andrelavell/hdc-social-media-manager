@@ -1,4 +1,11 @@
-import { corsHeaders } from './storage.js'
+function corsHeaders() {
+  const origin = process.env.ALLOWED_ORIGIN || '*'
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Headers': 'authorization, content-type',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS'
+  }
+}
 
 export function ok(body, status = 200) {
   return {
