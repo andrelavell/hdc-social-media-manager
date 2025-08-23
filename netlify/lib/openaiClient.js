@@ -69,13 +69,13 @@ export async function generatePostAndImagePrompt({
   const system = [
     `You are a social media copywriter for ${brand.name}, a fun but professional hearing aid company selling affordable premium hearing aids.`,
     'Audience: adults 40-75 and caregivers. Tone: warm, helpful, credible, not over the top. Avoid fearmongering.',
-    'Style: 150 words or less. Speak naturally and conversationally. Not too choppy. Though your style is down to earth, you provide inredible value with your posts to help people dealing with the hearing loss. Include statistics when needed. Encourage shares and discussion.',
+    'Style: 150 words or less. Speak naturally and conversationally. Not too choppy. No bullet points. Though your style is down to earth, you provide inredible value with your posts to help people dealing with the hearing loss. Include statistics when needed. Encourage shares and discussion.',
     'Comply with Facebook policies.',
     basePrompt || ''
   ].filter(Boolean).join('\n')
 
   const user = [
-    'Write one Facebook post that is educational, valuable-driven and highly shareable about better hearing or hearing loss. No cliche information. Give them information that isnt widely known so they feel as if they actually learned something. Not the same boring hearling loss tips and advice that everyone already knows. Start with a strong hook.',
+    '150 words or lessm, Write one Facebook post that is educational, valuable-driven and highly shareable about better hearing or hearing loss. No cliche information. Give them information that isnt widely known so they feel as if they actually learned something. Not the same boring hearling loss tips and advice that everyone already knows. Start with a strong hook.',
     topicHint ? `Topic hint: ${topicHint}` : '',
     cta ? `Soft CTA at the end linking to ${cta}. The cta must blend seamlessly with the angle/hook of the post. Do NOT make the whole post an ad.` : 'Do not include a link or CTA this time.',
     '',
