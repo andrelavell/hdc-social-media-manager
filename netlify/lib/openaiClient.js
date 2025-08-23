@@ -44,6 +44,43 @@ export async function generatePostText({
   return res.choices?.[0]?.message?.content?.trim() || ''
 }
 
+// Create an image prompt derived from the final post text
+export async function generateImagePrompt({
+  postText,
+  brand = { name: 'HearDirectClub', site: 'heardirectclub.com' },
+  model = process.env.OPENAI_MODEL || 'gpt-5'
+}) {
+  const system = [
+    'You generate concise, descriptive prompts for a text-to-image model (gpt-image-1).',
+    'Output only the prompt text, no explanations. 1-3 short sentences max.',
+    'Style should be friendly, modern, and brand-safe for Facebook. Avoid any text or logos in the image.',
+    'Prefer clean backgrounds, good lighting, inclusive and diverse representation, and compositions that read well on mobile.'
+  ].join('\n')
+
+  const user = [
+    'Given the following Facebook post text, create an ideal image prompt that visually supports it.',
+    'Do NOT include text overlays in the image. No watermarks. No brand logos. Make it non-medical and uplifting.',
+    `Post text:\n${postText}`
+  ].join('\n\n')
+
+  const openai = getOpenAI()
+  const res = await openai.chat.completions.create({
+    model,
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: user }
+    ],
+    temperature: 0.8,
+    max_tokens: 150
+  })
+  const prompt = res.choices?.[0]?.message?.content?.trim() || ''
+  // As a safeguard, ensure we hint at no text overlays if the model omitted it
+  if (!/no text|without text/i.test(prompt)) {
+    return `${prompt}. No text overlays or logos. Clean background.`
+  }
+  return prompt
+}
+
 export async function generatePostImage({
   prompt,
   size = '1024x1024',

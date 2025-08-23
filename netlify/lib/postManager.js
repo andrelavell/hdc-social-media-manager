@@ -1,4 +1,4 @@
-import { generatePostText, generatePostImage } from './openaiClient.js'
+import { generatePostText, generatePostImage, generateImagePrompt } from './openaiClient.js'
 import { postText, postPhoto } from './facebook.js'
 import { getSettings, saveSettings, appendLog } from './storage.js'
 
@@ -30,11 +30,11 @@ export async function runPost({ force = false } = {}) {
 
   const useImage = should(settings.imageProbability ?? 0.5)
   const useCTA = should(settings.ctaProbability ?? 0.35)
-  const topic = pickRandom(settings.topics?.length ? settings.topics : ['Better hearing every day'])
+  const topic = settings.topics?.length ? pickRandom(settings.topics) : null
 
   try {
     const text = await generatePostText({
-      topicHint: topic,
+      topicHint: topic || '',
       brand: settings.brand,
       cta: useCTA ? settings.ctaUrl : null,
       basePrompt: settings.basePrompt || ''
@@ -42,7 +42,7 @@ export async function runPost({ force = false } = {}) {
 
     let fbResult
     if (useImage) {
-      const imgPrompt = `A friendly modern flat illustration about: ${topic}. Show diverse adults smiling and interacting. Clean background, bright but tasteful colors. No text overlay. Social-media ready.`
+      const imgPrompt = await generateImagePrompt({ postText: text, brand: settings.brand })
       const buffer = await generatePostImage({ prompt: imgPrompt })
       fbResult = await postPhoto(text, buffer)
     } else {
