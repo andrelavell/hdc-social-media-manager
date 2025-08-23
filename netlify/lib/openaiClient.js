@@ -54,7 +54,7 @@ export async function generateImagePrompt({
     'You generate concise, descriptive prompts for a text-to-image model (gpt-image-1).',
     'Output only the prompt text, no explanations. 1-3 short sentences max.',
     'Style should be friendly, modern, and brand-safe for Facebook. Avoid any text or logos in the image.',
-    'Prefer clean backgrounds, good lighting, inclusive and diverse representation, and compositions that read well on mobile.'
+    'Prefer clean backgrounds, photo-realistic (nothing that looks "created with AI"), good, natural lighting, inclusive and diverse representation, and compositions that read well on mobile.'
   ].join('\n')
 
   const user = [
