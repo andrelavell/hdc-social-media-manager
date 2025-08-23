@@ -93,9 +93,15 @@ export default function App() {
   async function forcePost() {
     setForcing(true)
     try {
-      const res = await api('/admin-force-post', { method: 'POST', token })
-      setMsg(res.result?.posted ? 'Posted successfully' : `Post attempt: ${res.result?.error || 'unknown'}`)
+      // Use background endpoint so image generation won't time out
+      await api('/admin-force-post-background', { method: 'POST', token })
+      setMsg('Posting started…')
       await loadAll()
+      // Light polling to surface the result shortly after
+      for (let i = 0; i < 3; i++) {
+        await new Promise((r) => setTimeout(r, 3000))
+        await loadAll()
+      }
     } catch (e) {
       setMsg(`Force post failed: ${e.message}`)
     } finally {

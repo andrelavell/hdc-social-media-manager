@@ -9,7 +9,9 @@ export async function handler(event, context) {
   if (!auth.ok) return auth.res
 
   try {
-    const result = await runPost({ force: true })
+    const q = event.queryStringParameters || {}
+    const noImage = ['1', 'true', 'yes'].includes(String(q.noImage || '').toLowerCase())
+    const result = await runPost({ force: true, noImage })
     return ok({ ok: true, result })
   } catch (e) {
     console.error('admin-force-post error:', e)

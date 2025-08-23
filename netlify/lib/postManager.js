@@ -10,7 +10,7 @@ function should(prob) {
   return Math.random() < prob
 }
 
-export async function runPost({ force = false } = {}) {
+export async function runPost({ force = false, noImage = false } = {}) {
   const startedAt = new Date().toISOString()
   const settings = await getSettings()
   if (!settings.enabled && !force) {
@@ -28,7 +28,7 @@ export async function runPost({ force = false } = {}) {
     }
   }
 
-  const useImage = should(settings.imageProbability ?? 0.5)
+  const useImage = !noImage && should(settings.imageProbability ?? 0.5)
   const useCTA = should(settings.ctaProbability ?? 0.35)
   const topic = settings.topics?.length ? pickRandom(settings.topics) : null
 
